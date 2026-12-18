@@ -1,0 +1,150 @@
+name: Sync Branch Cask
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Optional release tag (e.g. v0.22.0). Defaults to latest published release.
+        required: false
+        default: ""
+  schedule:
+    - cron: "17 */6 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-branch-cask
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout tap
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Update Casks/branch.rb from paldyn/Branch-releases
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          node --input-type=module <<'EOF'
+          import { createHash } from 'node:crypto';
+          import { readFile, writeFile } from 'node:fs/promises';
+
+          const repo = 'paldyn/Branch-releases';
+          const tagInput = (process.env.INPUT_TAG || '').trim();
+          const apiUrl = tagInput
+            ? `https://api.github.com/repos/${repo}/releases/tags/${encodeURIComponent(tagInput.startsWith('v') ? tagInput : `v${tagInput}`)}`
+            : `https://api.github.com/repos/${repo}/releases/latest`;
+
+          const headers = {
+            Accept: 'application/vnd.github+json',
+            'User-Agent': 'paldyn-homebrew-tap-sync/1.0',
+          };
+          if (process.env.GITHUB_TOKEN) {
+            headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+          }
+
+          const res = await fetch(apiUrl, { headers });
+          if (!res.ok) throw new Error(`GitHub API ${res.status} for ${apiUrl}`);
+          const release = await res.json();
+          if (release.draft || release.prerelease) {
+            throw new Error(`Ignoring draft or prerelease: ${release.tag_name}`);
+          }
+
+          const version = String(release.tag_name || '').trim().replace(/^v/i, '');
+          if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) {
+            throw new Error(`Invalid release tag: ${release.tag_name}`);
+          }
+
+          const assets = Array.isArray(release.assets) ? release.assets : [];
+          const findAsset = suffix => {
+            const name = `Branch_${version}_${suffix}.dmg`;
+            const found = assets.find(a => a && a.name === name);
+            if (!found) throw new Error(`Missing asset ${name} in v${version}`);
+            return found;
+          };
+
+          const resolveSha256 = async asset => {
+            const raw = String(asset.digest || '').trim().replace(/^sha256:/i, '').toLowerCase();
+            if (/^[0-9a-f]{64}$/.test(raw)) return raw;
+            const dl = await fetch(asset.browser_download_url, {
+              headers: { 'User-Agent': 'paldyn-homebrew-tap-sync/1.0' },
+            });
+            if (!dl.ok) throw new Error(`Failed to download ${asset.name} (${dl.status})`);
+            const buf = Buffer.from(await dl.arrayBuffer());
+            return createHash('sha256').update(buf).digest('hex');
+          };
+
+          const armAsset = findAsset('aarch64');
+          const intelAsset = findAsset('x64');
+          const [armSha, intelSha] = await Promise.all([
+            resolveSha256(armAsset),
+            resolveSha256(intelAsset),
+          ]);
+
+          const content = [
+            'cask "branch" do',
+            '  arch arm: "aarch64", intel: "x64"',
+            '',
+            `  version "${version}"`,
+            `  sha256 arm:   "${armSha}",`,
+            `         intel: "${intelSha}"`,
+            '',
+            `  url "https://github.com/${repo}/releases/download/v#{version}/Branch_#{version}_#{arch}.dmg",`,
+            `      verified: "github.com/${repo}/"`,
+            '  name "Branch"',
+            '  desc "Visual Git workspace and desktop client"',
+            '  homepage "https://paldyn.com/branch/"',
+            '',
+            '  livecheck do',
+            '    url :url',
+            '    strategy :github_latest',
+            '  end',
+            '',
+            '  auto_updates true',
+            '  depends_on macos: ">= :big_sur"',
+            '',
+            '  app "Branch.app"',
+            '',
+            '  zap trash: [',
+            '    "~/Library/Application Support/com.paldyn.branch",',
+            '    "~/Library/Caches/com.paldyn.branch",',
+            '    "~/Library/Preferences/com.paldyn.branch.plist",',
+            '    "~/Library/Saved Application State/com.paldyn.branch.savedState",',
+            '    "~/Library/WebKit/com.paldyn.branch",',
+            '  ]',
+            'end',
+            '',
+          ].join('\n');
+
+          const target = 'Casks/branch.rb';
+          const prev = await readFile(target, 'utf8').catch(() => '');
+          if (prev === content) {
+            console.log(`Casks/branch.rb is already up to date at v${version}.`);
+            process.exit(0);
+          }
+
+          await writeFile(target, content, 'utf8');
+          console.log(`Updated ${target} to v${version}.`);
+          EOF
+
+      - name: Commit and push updated cask
+        run: |
+          if git diff --quiet -- Casks/branch.rb; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          VERSION=$(grep -E '^\s*version "' Casks/branch.rb | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/branch.rb
+          git commit -m "branch: update to ${VERSION}"
+          git push

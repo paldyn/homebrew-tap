@@ -1,0 +1,38 @@
+# PALDYN Homebrew Tap
+
+[PALDYN](https://paldyn.com) 데스크톱 앱의 공식 Homebrew Tap입니다.
+Official Homebrew Tap for [PALDYN](https://paldyn.com) macOS desktop applications.
+
+## Branch 설치 / Install Branch
+
+```sh
+brew install --cask paldyn/tap/branch
+```
+
+또는 Tap 등록 후 설치 / Or tap first:
+
+```sh
+brew tap paldyn/tap
+brew install --cask branch
+```
+
+- **지원 아키텍처**: Apple Silicon (`arm64`) · Intel (`x64`) 자동 감지
+- **최소 요구 사양**: macOS 11 Big Sur 이상
+- **자동 업데이트**: Branch 앱 내 자동 업데이터 지원 (`auto_updates true`), 터미널 업데이트 시 `brew upgrade --cask paldyn/tap/branch`
+
+## 제거 / Uninstall
+
+```sh
+brew uninstall --cask paldyn/tap/branch
+```
+
+로컬 앱 설정 및 캐시까지 함께 제거하려면 / To also remove app data and caches:
+
+```sh
+brew uninstall --zap --cask paldyn/tap/branch
+```
+
+## 링크 / Links
+
+- Branch 공식 홈페이지: https://paldyn.com/branch/
+- 릴리즈 노트 및 직접 다운로드: https://github.com/paldyn/Branch-releases/releases
