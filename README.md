@@ -13,8 +13,12 @@ brew install --cask paldyn/tap/branch
 
 ```sh
 brew tap paldyn/tap
+brew trust paldyn/tap
 brew install --cask branch
 ```
+
+> Homebrew 5+ 환경에서는 서드파티 Tap 최초 설치 시 신뢰 확인(`brew trust paldyn/tap` 또는 `brew trust --cask paldyn/tap/branch`)이 필요할 수 있습니다.
+> On Homebrew 5+, run `brew trust paldyn/tap` (or `brew trust --cask paldyn/tap/branch`) once if prompted for tap trust.
 
 - **지원 아키텍처**: Apple Silicon (`arm64`) · Intel (`x64`) 자동 감지
 - **최소 요구 사양**: macOS 11 Big Sur 이상

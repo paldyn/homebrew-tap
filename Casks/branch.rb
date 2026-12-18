@@ -5,8 +5,7 @@ cask "branch" do
   sha256 arm:   "55d2d594bc2f974e8d2b75cce7a631dbf68b8a28fdbb854e59e7ebeaf56cba28",
          intel: "c0ec1f642d65d61172640d69c27bfe4bb34722259a9f8b5eaecc3b405bf526b4"
 
-  url "https://github.com/paldyn/Branch-releases/releases/download/v#{version}/Branch_#{version}_#{arch}.dmg",
-      verified: "github.com/paldyn/Branch-releases/"
+  url "https://github.com/paldyn/Branch-releases/releases/download/v#{version}/Branch_#{version}_#{arch}.dmg"
   name "Branch"
   desc "Visual Git workspace and desktop client"
   homepage "https://paldyn.com/branch/"
@@ -17,7 +16,7 @@ cask "branch" do
   end
 
   auto_updates true
-  depends_on macos: ">= :big_sur"
+  depends_on macos: :big_sur
 
   app "Branch.app"
 
