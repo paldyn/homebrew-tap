@@ -1,9 +1,9 @@
 cask "branch" do
   arch arm: "aarch64", intel: "x64"
 
-  version "0.23.0"
-  sha256 arm:   "4c36f0fa5649719c8bdc386136fba3d5f588eb398718674ba3f045083d0ee17a",
-         intel: "955c270ce73fae4302e896584d5dbc348aa26bb31a014f2449f449c0e35b8af1"
+  version "0.24.0"
+  sha256 arm:   "eff75f944a8f50dc81c2624fd8fdffaedabc5fbb62dfb681d41a7cf80efd7297",
+         intel: "2a54447330c9246618f8b91f43a1a799bbd2ac23cf0fa20a42982c09f5bad902"
 
   url "https://github.com/paldyn/Branch-releases/releases/download/v#{version}/Branch_#{version}_#{arch}.dmg"
   name "Branch"
