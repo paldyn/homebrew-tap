@@ -1,9 +1,9 @@
 cask "querybase" do
   arch arm: "arm64", intel: "x64"
 
-  version "0.10.2"
-  sha256 arm:   "77561ada389fb0e500b1b11ef2056402be659c3b16225db47302142ea6c9a3f4",
-         intel: "8885537ca5713bf9b11acaf6a4a8c6137f23a0eceeeec05d4815f1e9720e1f4d"
+  version "0.11.0"
+  sha256 arm:   "57ebcd9bc6abeb5afcc3e828def4ee0d288272f5d9a9782f0e2197f116cd42ad",
+         intel: "66369d55e770da7fe2158551371c6eded3ae241917f0a5670fa8b69c13e7e4a4"
 
   url "https://github.com/paldyn/QueryBase-releases/releases/download/v#{version}/QueryBase-#{version}-mac-#{arch}.dmg"
   name "QueryBase"
